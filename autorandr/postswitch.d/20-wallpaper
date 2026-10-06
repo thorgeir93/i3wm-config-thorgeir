@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Global autorandr postswitch hook — repaint the wallpaper after every profile
+# switch. The root window changes size when outputs are added/moved, and the old
+# root pixmap just gets tiled across the new geometry, leaving stale/garbled
+# regions until something redraws it.
+#
+# feh --bg-fill fills each Xinerama head individually, so it works for any
+# layout (nitrogen's bg-saved.cfg only had [xin_0], i.e. one head).
+#
+# Deployed as a symlink at ~/.config/autorandr/postswitch.d/20-wallpaper.
+
+WALLPAPER="$HOME/git/hub/thorgeir/wallpapers/wallpapers/varist_dark_gold_ghost.png"
+
+sleep 1
+exec feh --no-fehbg --bg-fill "$WALLPAPER"
