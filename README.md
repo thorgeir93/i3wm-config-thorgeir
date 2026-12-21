@@ -46,31 +46,6 @@ mkdir -p ~/.local/bin
 ln -sf "$(pwd)/microprograms/dock-power-watch.sh" ~/.local/bin/dock-power-watch.sh
 ```
 
-## System files (`etc/`)
-
-Copies of files from `/etc`, in the same layout. They are copied, not
-linked, because they belong to root:
-
-| File | Purpose |
-|---|---|
-| `udev/rules.d/50-zsa.rules` | Access to ZSA keyboards (flashing with Keymapp) |
-| `udev/rules.d/99-keyboard.rules` | Turn the caps/esc swap off while the external keyboard is plugged in (runs scripts in `~/bin/swap_caps_esc/`) |
-| `X11/xorg.conf.d/00-keyboard.conf` | Icelandic keyboard layout (on Ubuntu, `localectl set-x11-keymap is` writes this) |
-| `X11/xorg.conf.d/30-touchpad.conf` | Tap to click |
-| `systemd/system/autorandr.service.d/10-settle.conf` | Makes the autorandr hotplug service reliable when a monitor wakes up |
-
-```
-sudo cp -r --no-preserve=ownership etc/* /etc/
-sudo udevadm control --reload && sudo systemctl daemon-reload
-```
-
-## Packages
-
-`packages/manjaro-native.txt` and `packages/manjaro-aur.txt` are the
-explicitly installed packages from Manjaro (`pacman -Qqen` / `pacman -Qqem`),
-kept as a reference when setting up another distro. Package names differ on
-Ubuntu, so they are not an install list.
-
 ## Audio (WirePlumber auto-profile)
 
 WirePlumber's default ALSA monitor script hardcodes `api.acp.auto-profile`
