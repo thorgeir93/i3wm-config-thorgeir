@@ -100,7 +100,7 @@ bindsym $mod+Shift+Up move up
 bindsym $mod+Shift+Right move right
 
 # workspace back and forth (with/without active container)
-workspace_auto_back_and_forth yes
+workspace_auto_back_and_forth no
 # bindsym $mod+b workspace back_and_forth
 bindsym $mod+Shift+b move container to workspace back_and_forth; workspace back_and_forth
 
@@ -191,28 +191,48 @@ bindsym $mod+Shift+7 move container to workspace $ws7;
 bindsym $mod+Shift+8 move container to workspace $ws8;
 bindsym $mod+Shift+9 move container to workspace $ws9;
 
-# Assign workspace to a specific screen.
-set $screen_0 eDP-1
-set $screen_1 DP-1-2
-set $screen_2 DP-1-3
+# Assign workspaces to a specific screen.
+#
+# Each value is a *priority list*: i3 uses the first output in it that is
+# actually active, so one set of assignments covers every location instead of
+# naming outputs that only exist at the work dock.
+#   DP-1-2  work dock, LEFT external monitor   (MST hub)
+#   DP-1-1  work dock, RIGHT external monitor  (MST hub)
+#   DP-1    work-wide / brekkugata ultrawide
+#   HDMI-1  homeoffice, farm, skjavarpi
+#   eDP-1   laptop panel — always active, so it is the last-resort fallback
+#
+# The DP-1-N numbering is handed out by the dock's MST hub and can shuffle when
+# a cable moves to a different dock port. If left and right end up swapped, run
+# `xrandr --query` — the output with the lower +X offset is the left screen —
+# then swap the leading entry of $screen_left and $screen_right below.
+#
+# The trailing entries make each list degrade gracefully: with a single external
+# connected, $screen_left and $screen_right both resolve to it.
+set $screen_left   DP-1-2 DP-1 HDMI-1 DP-1-1 DP-1-3 eDP-1
+set $screen_right  DP-1-1 DP-1-3 DP-1 HDMI-1 DP-1-2 eDP-1
+set $screen_laptop eDP-1
+# Second external only — deliberately no DP-1/HDMI-1 fallback, so these land on
+# the laptop panel at locations that have just one external screen.
+set $screen_extra  DP-1-1 DP-1-3 eDP-1
 
-# Laptop screen
-workspace $ws2 output $screen_0
+# Left external monitor: browser, scratch
+workspace $ws10 output $screen_left
+workspace $ws5 output $screen_left
 
-# Left monitor
-workspace $ws1 output $screen_1
-workspace $ws3 output $screen_1
-workspace $ws4 output $screen_1
-workspace $ws5 output $screen_1
+# Right external monitor: coding
+workspace $ws6 output $screen_right
 
-# Right monitor
-workspace $ws6 output $screen_1
-workspace $ws7 output $screen_2
-workspace $ws8 output $screen_2
-workspace $ws9 output $screen_2
-workspace $ws10 output $screen_1
+# Laptop panel: chat, personal browsing, music
+workspace $ws1 output $screen_laptop
+workspace $ws2 output $screen_laptop
+workspace $ws3 output $screen_laptop
+workspace $ws4 output $screen_laptop
 
-#workspace $w10 output $screen_2
+# Second external at the work dock, laptop panel everywhere else
+workspace $ws7 output $screen_extra
+workspace $ws8 output $screen_extra
+workspace $ws9 output $screen_extra
 
 # Open applications on specific workspaces
 # assign [class="Thunderbird"] $ws1
@@ -338,8 +358,13 @@ exec --no-startup-id clipit
 # exec_always --no-startup-id sbxkb
 exec --no-startup-id start_conky_maia
 # exec --no-startup-id start_conky_green
-exec --no-startup-id xautolock -time 5 -locker blurlock
+# exec --no-startup-id xautolock -time 5 -locker blurlock
+# Never blank the screen or power down monitors on idle (keeps the external display alive)
+exec_always --no-startup-id sh -c 'xset s off s noblank -dpms'
 exec --no-startup-id $HOME/.local/bin/dock-power-watch.sh
+# Restore the display layout and workspace placement whenever the outputs change
+# (monitor plugged in, or waking from standby after dropping its link).
+exec_always --no-startup-id $HOME/.config/i3/microprograms/i3_output_watcher.sh
 # exec_always --no-startup-id ff-theme-util
 exec_always --no-startup-id fix_xcursor
 
@@ -410,6 +435,11 @@ bar {
 
 # hide/unhide i3status bar
 bindsym $mod+m bar mode toggle
+
+# Re-place every workspace on its assigned monitor. Normally automatic (see
+# i3_output_watcher.sh); this is the manual nudge when a monitor comes back in a
+# way nothing noticed.
+bindsym $mod+Shift+m exec --no-startup-id $HOME/.config/i3/microprograms/i3_place_workspaces.sh
 
 # Theme colors
 # class                   border  backgr. text    indic.   child_border

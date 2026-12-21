@@ -11,24 +11,65 @@ ln -sf "$(pwd)" ~/.config/i3
 
 ## Multi-monitor (autorandr)
 
-`autorandr/work/postswitch` is an [autorandr](https://github.com/phillipberndt/autorandr)
-hook for the `work` profile. It moves workspace 6 onto the external monitor
-(DP-1-2) after the profile loads, because i3's `workspace ... output` directives
-only place a workspace the first time it is shown — an existing workspace on the
-laptop panel won't relocate on its own.
+Workspaces are assigned to outputs in `config` with priority lists
+(`$screen_left`, `$screen_right`, `$screen_laptop`, `$screen_extra`), so one
+config covers the work dock, home office and laptop-only setups.
 
-Symlink it into place (the exec bit is preserved by git):
+i3 only places a workspace on its output the first time it is shown, so two
+helpers move existing workspaces back when the outputs change:
+
+- `autorandr/postswitch.d/10-i3-workspaces` runs `microprograms/i3_place_workspaces.sh`
+  after every autorandr profile switch. `20-wallpaper` repaints the wallpaper.
+- `microprograms/i3_output_watcher.sh` is started by i3 and re-places the
+  workspaces when a monitor is plugged in or wakes up. `$mod+Shift+m` does it manually.
+
+Link the global hooks into place:
 
 ```
-mkdir -p ~/.config/autorandr/work
-ln -sf "$(pwd)/autorandr/work/postswitch" ~/.config/autorandr/work/postswitch
+mkdir -p ~/.config/autorandr/postswitch.d
+for h in autorandr/postswitch.d/*; do ln -sf "$(pwd)/$h" ~/.config/autorandr/postswitch.d/; done
 ```
 
-The autorandr profile's `config` and `setup` files are intentionally **not**
-tracked here — `setup` is an EDID fingerprint tied to specific physical
-monitors. On a new machine/monitor set, recreate the profile once with
-`autorandr --save work` (with the monitors connected), then the hook above
-applies on every `autorandr --load work`.
+The autorandr profiles themselves (`config`, `setup`) are **not** tracked:
+`setup` is an EDID fingerprint tied to specific monitors, and output names may
+differ on another distro. Recreate each profile once with
+`autorandr --save <name>` while the monitors are connected.
+
+## Dock power warning
+
+`microprograms/dock-power-watch.sh` warns when the laptop is docked but not
+charging (HP firmware then throttles the CPU). i3 starts it from
+`~/.local/bin`, so link it there:
+
+```
+mkdir -p ~/.local/bin
+ln -sf "$(pwd)/microprograms/dock-power-watch.sh" ~/.local/bin/dock-power-watch.sh
+```
+
+## System files (`etc/`)
+
+Copies of files from `/etc`, in the same layout. They are copied, not
+linked, because they belong to root:
+
+| File | Purpose |
+|---|---|
+| `udev/rules.d/50-zsa.rules` | Access to ZSA keyboards (flashing with Keymapp) |
+| `udev/rules.d/99-keyboard.rules` | Turn the caps/esc swap off while the external keyboard is plugged in (runs scripts in `~/bin/swap_caps_esc/`) |
+| `X11/xorg.conf.d/00-keyboard.conf` | Icelandic keyboard layout (on Ubuntu, `localectl set-x11-keymap is` writes this) |
+| `X11/xorg.conf.d/30-touchpad.conf` | Tap to click |
+| `systemd/system/autorandr.service.d/10-settle.conf` | Makes the autorandr hotplug service reliable when a monitor wakes up |
+
+```
+sudo cp -r --no-preserve=ownership etc/* /etc/
+sudo udevadm control --reload && sudo systemctl daemon-reload
+```
+
+## Packages
+
+`packages/manjaro-native.txt` and `packages/manjaro-aur.txt` are the
+explicitly installed packages from Manjaro (`pacman -Qqen` / `pacman -Qqem`),
+kept as a reference when setting up another distro. Package names differ on
+Ubuntu, so they are not an install list.
 
 ## Audio (WirePlumber auto-profile)
 

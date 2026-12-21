@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Global autorandr postswitch hook — runs after *every* profile switch, unlike a
+# hook placed in a single profile directory.
+#
+# Gives i3 a moment to process the RandR change, then puts each workspace back on
+# the output it is assigned to in the i3 config.
+#
+# Deployed as a symlink at ~/.config/autorandr/postswitch.d/10-i3-workspaces.
+
+sleep 1
+exec "$HOME/.config/i3/microprograms/i3_place_workspaces.sh"
