@@ -1,0 +1,4 @@
+ACTION=="add", ATTRS{idVendor}=="3297", ATTRS{idProduct}=="4974", RUN+="/home/thorgeir/bin/swap_caps_esc/disable-speedswapper.sh"
+ACTION=="remove", ATTRS{idVendor}=="3297", ATTRS{idProduct}=="4974", RUN+="/home/thorgeir/bin/swap_caps_esc/enable-speedswapper.sh"
+
+
